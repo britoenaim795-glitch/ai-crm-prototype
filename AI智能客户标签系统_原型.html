@@ -1,0 +1,1731 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 智能客户标签系统 — 交互原型</title>
+<style>
+:root {
+  --primary: #2563EB;
+  --primary-light: #3B82F6;
+  --primary-dark: #1D4ED8;
+  --info: #0EA5E9;
+  --success: #10B981;
+  --warning: #F59E0B;
+  --danger: #EF4444;
+  --purple: #8B5CF6;
+  --teal: #14B8A6;
+  --orange: #F97316;
+  --pink: #EC4899;
+  --bg: #F8FAFC;
+  --surface: #FFFFFF;
+  --border: #E2E8F0;
+  --text: #1E293B;
+  --text-secondary: #475569;
+  --muted: #94A3B8;
+  --light: #CBD5E1;
+  --sidebar-bg: #0F172A;
+  --sidebar-hover: #1E293B;
+  --sidebar-active: #1E40AF;
+  --radius: 10px;
+  --radius-sm: 6px;
+
+  --shadow-md: 0 4px 12px rgba(0,0,0,.08);
+  --shadow-lg: 0 12px 32px rgba(0,0,0,.12);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--bg);
+  line-height: 1.5;
+  overflow: hidden;
+}
+
+/* ==================== TOAST ==================== */
+.toast-container {
+  position: fixed; top: 20px; right: 20px; z-index: 9999;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.toast {
+  background: #fff; border-radius: 8px; box-shadow: var(--shadow-lg);
+  padding: 12px 18px; display: flex; align-items: center; gap: 8px;
+  min-width: 240px; font-size: 13px; font-weight: 500;
+  animation: toastIn .3s ease-out;
+  border-left: 4px solid var(--primary);
+}
+.toast.success { border-left-color: var(--success); }
+.toast.error { border-left-color: var(--danger); }
+.toast.info { border-left-color: var(--info); }
+.toast span { font-size: 16px; }
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateX(40px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+/* ==================== APP LAYOUT ==================== */
+.app-layout {
+  display: flex; height: 100vh; width: 100vw; overflow: hidden;
+}
+
+/* ==================== SIDEBAR ==================== */
+.sidebar {
+  width: 220px; background: var(--sidebar-bg);
+  display: flex; flex-direction: column; flex-shrink: 0;
+  color: #CBD5E1;
+}
+.sidebar-brand {
+  display: flex; align-items: center; gap: 10px;
+  padding: 20px 20px; border-bottom: 1px solid rgba(255,255,255,.06);
+}
+.sidebar-logo {
+  width: 36px; height: 36px; border-radius: 8px;
+  background: linear-gradient(135deg, var(--primary) 0%, var(--purple) 100%);
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; font-weight: 700; font-size: 14px;
+}
+.sidebar-brand span { font-size: 14px; font-weight: 600; color: #fff; }
+
+.sidebar-nav {
+  flex: 1; overflow-y: auto; padding: 12px 0;
+}
+.nav-group { margin-bottom: 8px; }
+.nav-group-label {
+  font-size: 11px; text-transform: uppercase; letter-spacing: .5px;
+  color: #64748B; padding: 8px 20px 4px; font-weight: 600;
+}
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 20px; cursor: pointer; color: #94A3B8;
+  font-size: 13px; border-left: 3px solid transparent;
+  transition: all .15s; text-decoration: none;
+}
+.nav-item:hover { background: var(--sidebar-hover); color: #fff; }
+.nav-item.active {
+  background: var(--sidebar-hover); color: #fff;
+  border-left-color: var(--primary);
+}
+.nav-icon { font-size: 14px; width: 20px; text-align: center; }
+.nav-badge {
+  margin-left: auto; background: rgba(255,255,255,.1);
+  color: #CBD5E1; font-size: 10px; padding: 2px 7px;
+  border-radius: 10px; font-weight: 600;
+}
+
+.sidebar-footer {
+  display: flex; align-items: center; gap: 10px;
+  padding: 14px 20px; border-top: 1px solid rgba(255,255,255,.06);
+}
+.sidebar-avatar {
+  width: 34px; height: 34px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--primary) 0%, var(--teal) 100%);
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; font-weight: 600; font-size: 13px;
+}
+.sidebar-user-name { font-size: 13px; color: #fff; font-weight: 500; }
+.sidebar-user-role { font-size: 11px; color: #64748B; }
+
+/* ==================== MAIN AREA ==================== */
+.main-area {
+  flex: 1; display: flex; flex-direction: column; overflow: hidden;
+  background: var(--bg);
+}
+
+.top-header {
+  height: 56px; background: #fff; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; padding: 0 24px; gap: 20px;
+  flex-shrink: 0;
+}
+.breadcrumb {
+  display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted);
+}
+.breadcrumb a { cursor: pointer; color: var(--muted); }
+.breadcrumb a:hover { color: var(--primary); }
+.bc-sep { color: var(--light); }
+.bc-current { color: var(--text); font-weight: 500; }
+
+.global-search {
+  flex: 1; max-width: 480px; margin: 0 auto;
+  position: relative;
+}
+.search-icon {
+  position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+  color: var(--muted); font-size: 14px;
+}
+.global-search input {
+  width: 100%; height: 36px; border: 1px solid var(--border);
+  border-radius: 8px; padding: 0 14px 0 38px;
+  font-size: 13px; background: var(--bg); color: var(--text);
+  outline: none; transition: all .15s;
+}
+.global-search input:focus {
+  border-color: var(--primary); background: #fff;
+  box-shadow: 0 0 0 3px rgba(37,99,235,.1);
+}
+.global-search input::placeholder { color: var(--muted); }
+
+.header-actions { display: flex; gap: 8px; }
+.header-icon-btn {
+  width: 36px; height: 36px; border: 1px solid var(--border);
+  background: #fff; border-radius: 8px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; color: var(--text-secondary);
+  position: relative; transition: all .15s;
+}
+.header-icon-btn:hover { background: var(--bg); border-color: var(--primary); color: var(--primary); }
+.header-icon-btn .dot {
+  position: absolute; top: 8px; right: 8px;
+  width: 8px; height: 8px; background: var(--danger);
+  border-radius: 50%; border: 2px solid #fff;
+}
+
+/* ==================== CONTENT ==================== */
+.content-area {
+  flex: 1; overflow-y: auto; padding: 24px;
+}
+.content-area::-webkit-scrollbar { width: 8px; }
+.content-area::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 4px; }
+.content-area::-webkit-scrollbar-track { background: transparent; }
+
+.page { display: none; }
+.page.active { display: block; }
+.fade-in { animation: fadeIn .3s ease-out; }
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.page-header { margin-bottom: 20px; }
+.page-title { font-size: 20px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+.page-desc { font-size: 13px; color: var(--muted); }
+
+/* ==================== STATS ==================== */
+.stats-row {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 16px; margin-bottom: 20px;
+}
+.stat-card {
+  background: #fff; border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 18px; box-shadow: var(--shadow);
+  transition: box-shadow .2s;
+}
+.stat-card:hover { box-shadow: var(--shadow-md); }
+.stat-value { font-size: 28px; font-weight: 700; color: var(--text); line-height: 1.2; }
+.stat-label { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.stat-change { font-size: 11px; margin-top: 6px; font-weight: 500; }
+.stat-change.up { color: var(--success); }
+.stat-change.down { color: var(--danger); }
+
+/* ==================== CARD ==================== */
+.card {
+  background: #fff; border: 1px solid var(--border); border-radius: var(--radius);
+  margin-bottom: 16px; box-shadow: var(--shadow); overflow: hidden;
+}
+.card-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 18px; border-bottom: 1px solid var(--border);
+}
+.card-title { font-size: 14px; font-weight: 600; color: var(--text); }
+.card-body { padding: 18px; }
+
+/* ==================== GRID LAYOUTS ==================== */
+.grid-2 {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 16px; margin-bottom: 16px;
+}
+.grid-sidebar {
+  display: grid; grid-template-columns: 320px 1fr;
+  gap: 16px;
+}
+
+/* ==================== TABLE ==================== */
+.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.data-table thead { background: #F8FAFC; }
+.data-table th {
+  text-align: left; padding: 10px 14px; font-size: 12px;
+  color: var(--muted); font-weight: 600; border-bottom: 1px solid var(--border);
+}
+.data-table td {
+  padding: 10px 14px; border-bottom: 1px solid var(--border);
+  color: var(--text-secondary); vertical-align: middle;
+}
+.data-table tbody tr { transition: background .12s; }
+.data-table tbody tr:hover { background: #F8FAFC; }
+.data-table tbody tr:last-child td { border-bottom: none; }
+
+.customer-link {
+  color: var(--primary); cursor: pointer; text-decoration: none; font-weight: 500;
+}
+.customer-link:hover { text-decoration: underline; }
+
+/* ==================== TAGS ==================== */
+.tag {
+  display: inline-block; padding: 3px 10px; border-radius: 12px;
+  font-size: 11px; font-weight: 500; line-height: 1.4;
+  margin: 2px 2px; white-space: nowrap;
+}
+.tag small { color: var(--muted); font-weight: 400; }
+.tag-red { background: #FEF2F2; color: #DC2626; }
+.tag-orange { background: #FFF7ED; color: #EA580C; }
+.tag-green { background: #F0FDF4; color: #16A34A; }
+.tag-blue { background: #EFF6FF; color: #2563EB; }
+.tag-teal { background: #F0FDFA; color: #0D9488; }
+.tag-purple { background: #FAF5FF; color: #7C3AED; }
+.tag-pink { background: #FDF2F8; color: #DB2777; }
+.tag-gray { background: #F1F5F9; color: #64748B; }
+.tag-yellow { background: #FEFCE8; color: #CA8A04; }
+.tag-ai { position: relative; }
+
+/* ==================== CONFIDENCE BAR ==================== */
+.conf-bar {
+  height: 4px; width: 60px; background: var(--border);
+  border-radius: 2px; margin-top: 4px; overflow: hidden;
+}
+.conf-fill { height: 100%; border-radius: 2px; }
+.conf-high { background: var(--success); }
+.conf-mid { background: var(--warning); }
+.conf-low { background: var(--danger); }
+
+/* ==================== PROGRESS BAR ==================== */
+.progress-track {
+  height: 8px; background: var(--border); border-radius: 4px;
+  overflow: hidden; margin-top: 4px;
+}
+.progress-fill {
+  height: 100%; border-radius: 4px;
+  transition: width .5s ease-out;
+  background: var(--primary);
+}
+
+/* ==================== BUTTONS ==================== */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  gap: 6px; padding: 8px 16px; border-radius: 8px;
+  font-size: 13px; font-weight: 500; cursor: pointer;
+  border: 1px solid transparent; transition: all .15s;
+  background: #fff; color: var(--text);
+  white-space: nowrap;
+}
+.btn:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); }
+.btn:active { transform: translateY(0); }
+.btn-sm { padding: 6px 12px; font-size: 12px; }
+.btn-xs { padding: 4px 10px; font-size: 11px; }
+.btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+.btn-primary:hover { background: var(--primary-dark); border-color: var(--primary-dark); }
+.btn-outline { border-color: var(--border); color: var(--text-secondary); }
+.btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+.btn-ghost { background: transparent; color: var(--text-secondary); }
+.btn-ghost:hover { background: var(--bg); color: var(--primary); }
+
+/* ==================== FILTER BAR ==================== */
+.filter-bar {
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 16px; flex-wrap: wrap;
+}
+.filter-chip {
+  padding: 6px 14px; border-radius: 16px;
+  background: #fff; border: 1px solid var(--border);
+  font-size: 12px; color: var(--text-secondary);
+  cursor: pointer; transition: all .15s; font-weight: 500;
+}
+.filter-chip:hover { border-color: var(--primary); color: var(--primary); }
+.filter-chip.active {
+  background: var(--primary); color: #fff; border-color: var(--primary);
+}
+
+/* ==================== TABS ==================== */
+.tabs {
+  display: flex; gap: 4px; border-bottom: 1px solid var(--border);
+  margin-bottom: 18px;
+}
+.tab-btn {
+  padding: 10px 18px; background: none; border: none;
+  font-size: 13px; color: var(--muted); cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all .15s; font-weight: 500;
+}
+.tab-btn:hover { color: var(--text-secondary); }
+.tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* ==================== FORM ==================== */
+.form-label {
+  font-size: 12px; color: var(--muted); margin-bottom: 4px; display: block;
+}
+.form-input, .form-select {
+  width: 100%; height: 38px; padding: 0 12px;
+  border: 1px solid var(--border); border-radius: 8px;
+  font-size: 13px; background: #fff; color: var(--text);
+  outline: none; transition: all .15s;
+}
+.form-input:focus, .form-select:focus {
+  border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37,99,235,.1);
+}
+
+/* ==================== NL BOX ==================== */
+.nl-box {
+  background: linear-gradient(135deg, #EFF6FF 0%, #F0FDFA 100%);
+  border: 1px solid #BFDBFE; border-radius: var(--radius);
+  padding: 18px; margin-bottom: 18px;
+}
+.nl-box-input-row { display: flex; gap: 10px; }
+.nl-box-input {
+  flex: 1; height: 44px; padding: 0 14px;
+  border: 1px solid var(--border); border-radius: 8px;
+  font-size: 13px; background: #fff; color: var(--text);
+  outline: none;
+}
+.nl-box-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37,99,235,.1); }
+
+.parsed-conditions {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  padding: 14px; background: #F8FAFC; border-radius: 8px;
+  margin-bottom: 14px;
+}
+
+/* ==================== CHAT ==================== */
+.chat-container { display: flex; flex-direction: column; gap: 12px; }
+.chat-msg { display: flex; gap: 10px; align-items: flex-start; }
+.chat-msg.user { flex-direction: row-reverse; }
+.chat-avatar {
+  width: 32px; height: 32px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 600; color: #fff; flex-shrink: 0;
+}
+.chat-avatar.customer { background: #64748B; }
+.chat-avatar.ai { background: linear-gradient(135deg, var(--primary) 0%, var(--purple) 100%); }
+.chat-bubble {
+  max-width: 80%; padding: 10px 14px; border-radius: 12px;
+  font-size: 13px; line-height: 1.6; position: relative;
+}
+.chat-msg:not(.user) .chat-bubble {
+  background: #F1F5F9; border-bottom-left-radius: 4px;
+  color: var(--text);
+}
+.chat-msg.user .chat-bubble {
+  background: var(--primary); color: #fff; border-bottom-right-radius: 4px;
+}
+.chat-tag-area {
+  margin-top: 10px; padding-top: 10px;
+  border-top: 1px solid rgba(0,0,0,.06);
+}
+.chat-tag-label { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+
+/* ==================== PENDING BAR ==================== */
+.pending-bar {
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px 16px; background: #FFF7ED;
+  border: 1px solid #FED7AA; border-radius: var(--radius);
+  flex-wrap: wrap;
+}
+.pending-bar-label { font-size: 13px; font-weight: 600; color: #C2410C; }
+
+/* ==================== TAG GROUP ==================== */
+.tag-group { margin-bottom: 14px; }
+.tag-group:last-child { margin-bottom: 0; }
+.tag-group-label {
+  font-size: 12px; font-weight: 600; color: var(--text-secondary);
+  margin-bottom: 6px; padding-bottom: 4px; border-bottom: 1px solid var(--border);
+}
+.tag-group-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+
+/* ==================== INSIGHT CARDS ==================== */
+.insight-card {
+  padding: 12px 14px; border-radius: 8px; margin-bottom: 10px;
+  border-left: 4px solid var(--primary); background: #F8FAFC;
+}
+.insight-card.green { border-left-color: var(--success); background: #F0FDF4; }
+.insight-card.blue { border-left-color: var(--info); background: #F0F9FF; }
+.insight-card.red { border-left-color: var(--danger); background: #FEF2F2; }
+.insight-card.yellow { border-left-color: var(--warning); background: #FEFCE8; }
+.insight-card-title { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+.insight-card div { font-size: 12px; color: var(--text-secondary); line-height: 1.6; }
+
+/* ==================== TREE ==================== */
+.tree-item {
+  padding: 7px 10px; font-size: 13px; cursor: pointer;
+  border-radius: 6px; display: flex; align-items: center; gap: 6px;
+  transition: background .12s; color: var(--text);
+}
+.tree-item:hover { background: var(--bg); }
+.tree-item.active { background: #EFF6FF; color: var(--primary); font-weight: 500; }
+.tree-count {
+  margin-left: auto; font-size: 11px; color: var(--muted);
+  background: var(--bg); padding: 1px 7px; border-radius: 8px;
+}
+.tree-children { padding-left: 18px; }
+
+/* ==================== SEGMENT CARDS ==================== */
+.seg-cards {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+}
+.seg-card {
+  background: #fff; border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 16px; cursor: pointer; transition: all .2s;
+  box-shadow: var(--shadow);
+}
+.seg-card:hover {
+  border-color: var(--primary);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+.seg-card-header {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 8px;
+}
+.seg-card-name { font-size: 14px; font-weight: 600; color: var(--text); }
+.seg-card-count {
+  font-size: 12px; font-weight: 600; color: var(--primary);
+  background: #EFF6FF; padding: 2px 8px; border-radius: 10px;
+}
+.seg-card-desc { font-size: 12px; color: var(--muted); margin-bottom: 10px; line-height: 1.6; }
+
+/* ==================== AI UTILITIES ==================== */
+.ai-status-running {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 16px; background: #EFF6FF;
+  border-radius: 8px; font-size: 13px; color: var(--primary);
+  border: 1px solid #BFDBFE;
+}
+.ai-spinner {
+  width: 16px; height: 16px; border: 2px solid #BFDBFE;
+  border-top-color: var(--primary); border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.ai-tag-item {
+  padding: 12px 16px; border-radius: 8px;
+  border: 1px solid var(--border); margin-bottom: 10px;
+  background: #fff; transition: all .15s;
+}
+.ai-tag-item:hover { border-color: var(--primary); box-shadow: var(--shadow-md); }
+
+.ai-card {
+  display: flex; gap: 12px; padding: 14px;
+  background: linear-gradient(135deg, #EFF6FF 0%, #F5F3FF 100%);
+  border-radius: 10px; border: 1px solid #DBEAFE;
+}
+.ai-icon {
+  width: 36px; height: 36px; border-radius: 8px;
+  background: var(--primary); color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700; flex-shrink: 0;
+}
+.ai-content { flex: 1; }
+.ai-suggestion {
+  font-size: 13px; font-weight: 600; color: var(--primary);
+}
+
+/* ==================== MODAL ==================== */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(15,23,42,.5);
+  display: none; align-items: center; justify-content: center;
+  z-index: 1000; backdrop-filter: blur(4px);
+}
+.modal-overlay.active { display: flex; }
+.modal {
+  position: fixed; inset: 0; background: rgba(15,23,42,.5);
+  display: none; align-items: center; justify-content: center;
+  z-index: 1000; backdrop-filter: blur(4px);
+}
+.modal.show { display: flex; }
+.modal-content {
+  background: #fff; border-radius: 12px;
+  width: 90%; max-width: 520px; max-height: 90vh;
+  display: flex; flex-direction: column;
+  box-shadow: var(--shadow-lg);
+  animation: fadeIn .2s ease-out;
+}
+.modal-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 20px; border-bottom: 1px solid var(--border);
+}
+.modal-title { font-size: 15px; font-weight: 600; }
+.modal-close {
+  background: none; border: none; font-size: 22px;
+  cursor: pointer; color: var(--muted);
+  width: 32px; height: 32px; border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+}
+.modal-close:hover { background: var(--bg); color: var(--text); }
+.modal-body { padding: 20px; overflow-y: auto; flex: 1; }
+.modal-footer {
+  display: flex; justify-content: flex-end; gap: 10px;
+  padding: 14px 20px; border-top: 1px solid var(--border);
+}
+
+/* ==================== RESPONSIVE ==================== */
+@media (max-width: 1200px) {
+  .stats-row { grid-template-columns: repeat(2, 1fr); }
+  .grid-2 { grid-template-columns: 1fr; }
+  .grid-sidebar { grid-template-columns: 1fr; }
+}
+@media (max-width: 768px) {
+  .sidebar { width: 64px; }
+  .sidebar-brand span, .nav-group-label, .nav-item span:not(.nav-icon):not(.nav-badge),
+  .nav-badge, .sidebar-user-info { display: none; }
+  .nav-item { justify-content: center; padding: 12px; }
+  .stats-row { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div id="toast-container" class="toast-container"></div>
+
+<div class="app-layout">
+
+  <!-- ========== SIDEBAR ========== -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="sidebar-logo">AI</div>
+      <span>智能标签 CRM</span>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-group">
+        <div class="nav-group-label">概览</div>
+        <a class="nav-item active" data-page="workbench" onclick="navigateTo('workbench')">
+          <span class="nav-icon">&#9673;</span> 工作台
+        </a>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">客户管理</div>
+        <a class="nav-item" data-page="customer-list" onclick="navigateTo('customer-list')">
+          <span class="nav-icon">&#9783;</span> 客户列表
+          <span class="nav-badge">12,847</span>
+        </a>
+        <a class="nav-item" data-page="customer-detail" onclick="navigateTo('customer-detail')">
+          <span class="nav-icon">&#9775;</span> 客户详情
+        </a>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">智能标签</div>
+        <a class="nav-item" data-page="ai-tagging" onclick="navigateTo('ai-tagging')">
+          <span class="nav-icon">&#10022;</span> AI 自动打标
+          <span class="nav-badge" style="background:#DC2626;color:#fff;">3</span>
+        </a>
+        <a class="nav-item" data-page="tag-management" onclick="navigateTo('tag-management')">
+          <span class="nav-icon">&#9881;</span> 标签管理
+        </a>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">智能洞察</div>
+        <a class="nav-item" data-page="segment" onclick="navigateTo('segment')">
+          <span class="nav-icon">&#9830;</span> 客户分群
+        </a>
+        <a class="nav-item" data-page="insight" onclick="navigateTo('insight')">
+          <span class="nav-icon">&#9733;</span> 标签洞察
+        </a>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">系统</div>
+        <a class="nav-item" data-page="quality" onclick="navigateTo('quality')">
+          <span class="nav-icon">&#9632;</span> 质量监控
+        </a>
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-avatar">张</div>
+      <div class="sidebar-user-info">
+        <div class="sidebar-user-name">张明</div>
+        <div class="sidebar-user-role">销售代表 · 华东区</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ========== MAIN ========== -->
+  <div class="main-area">
+    <!-- Top Header -->
+    <header class="top-header">
+      <div class="breadcrumb" id="breadcrumb">
+        <span class="bc-current">工作台</span>
+      </div>
+      <div class="global-search">
+        <span class="search-icon">&#9906;</span>
+        <input type="text" placeholder="用自然语言查询客户标签… 例：最近关注数据安全的高意向客户有哪些？" id="globalSearch" onclick="openNLModal()">
+      </div>
+      <div class="header-actions">
+        <button class="header-icon-btn" title="通知">&#9993;<span class="dot"></span></button>
+        <button class="header-icon-btn" title="帮助">?</button>
+      </div>
+    </header>
+
+    <!-- Content -->
+    <div class="content-area">
+
+      <!-- ============================================================ -->
+      <!-- PAGE: DASHBOARD                                              -->
+      <!-- ============================================================ -->
+      <div class="page active" id="page-workbench">
+        <div class="page-header">
+          <div class="page-title">工作台</div>
+          <div class="page-desc">今日概览 — AI 标签系统运行状况与待处理事项</div>
+        </div>
+
+        <div class="stats-row">
+          <div class="stat-card">
+            <div class="stat-value">12,847</div>
+            <div class="stat-label">客户总数</div>
+            <div class="stat-change up">&#9650; 128 本月新增</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">95.2%</div>
+            <div class="stat-label">标签覆盖率</div>
+            <div class="stat-change up">&#9650; 12.3% vs 上月</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">43.8</div>
+            <div class="stat-label">人均标签数</div>
+            <div class="stat-change up">&#9650; 8.2 vs 上月</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">87.6%</div>
+            <div class="stat-label">AI 标签准确率</div>
+            <div class="stat-change up">&#9650; 3.1% vs 上月</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <!-- 待处理事项 -->
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">待处理事项</span>
+              <span class="tag tag-red" style="font-size:10px;">5 项待处理</span>
+            </div>
+            <div class="card-body" style="padding: 0;">
+              <table class="data-table">
+                <tbody>
+                  <tr style="cursor:pointer" onclick="navigateTo('auto-tag')">
+                    <td><span class="tag tag-orange" style="font-size:10px;">待确认</span></td>
+                    <td>800 个线索的 AI 批量补标结果需审核</td>
+                    <td style="color:var(--muted);font-size:11px;">2 小时前</td>
+                  </tr>
+                  <tr style="cursor:pointer" onclick="navigateTo('auto-tag')">
+                    <td><span class="tag tag-orange" style="font-size:10px;">待确认</span></td>
+                    <td>华远科技 — 3 个 AI 新标签待确认</td>
+                    <td style="color:var(--muted);font-size:11px;">30 分钟前</td>
+                  </tr>
+                  <tr style="cursor:pointer" onclick="navigateTo('auto-tag')">
+                    <td><span class="tag tag-orange" style="font-size:10px;">待确认</span></td>
+                    <td>明德集团 — 5 个 AI 新标签待确认</td>
+                    <td style="color:var(--muted);font-size:11px;">1 小时前</td>
+                  </tr>
+                  <tr style="cursor:pointer" onclick="navigateTo('quality')">
+                    <td><span class="tag tag-red" style="font-size:10px;">风险</span></td>
+                    <td>AI 准确率在"价格敏感型"标签上降至 72%</td>
+                    <td style="color:var(--muted);font-size:11px;">今日</td>
+                  </tr>
+                  <tr style="cursor:pointer" onclick="navigateTo('segment')">
+                    <td><span class="tag tag-blue" style="font-size:10px;">建议</span></td>
+                    <td>AI 发现 89 个高价值流失预警客户</td>
+                    <td style="color:var(--muted);font-size:11px;">今日</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- 标签分布概览 -->
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">标签分布概览</span>
+              <button class="btn btn-xs btn-ghost" onclick="navigateTo('insight')">查看详情</button>
+            </div>
+            <div class="card-body">
+              <div style="margin-bottom: 14px;">
+                <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
+                  <span>需求意图</span><span style="color:var(--muted)">2,341 客户 (18.2%)</span>
+                </div>
+                <div class="progress-track"><div class="progress-fill" style="width:82%;background:var(--primary);"></div></div>
+              </div>
+              <div style="margin-bottom: 14px;">
+                <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
+                  <span>行为特征</span><span style="color:var(--muted)">3,456 客户 (26.9%)</span>
+                </div>
+                <div class="progress-track"><div class="progress-fill" style="width:92%;background:var(--info);"></div></div>
+              </div>
+              <div style="margin-bottom: 14px;">
+                <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
+                  <span>决策阶段</span><span style="color:var(--muted)">2,108 客户 (16.4%)</span>
+                </div>
+                <div class="progress-track"><div class="progress-fill" style="width:64%;background:var(--success);"></div></div>
+              </div>
+              <div style="margin-bottom: 14px;">
+                <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
+                  <span>价值分级</span><span style="color:var(--muted)">4,892 客户 (38.1%)</span>
+                </div>
+                <div class="progress-track"><div class="progress-fill" style="width:95%;background:var(--warning);"></div></div>
+              </div>
+              <div>
+                <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
+                  <span>风险预警</span><span style="color:var(--muted)">567 客户 (4.4%)</span>
+                </div>
+                <div class="progress-track"><div class="progress-fill" style="width:22%;background:var(--danger);"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 最近动态 -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">AI 标签最近动态</span>
+          </div>
+          <div class="card-body" style="padding:0;">
+            <table class="data-table">
+              <thead>
+                <tr><th>客户</th><th>AI 生成标签</th><th>置信度</th><th>来源</th><th>时间</th><th>状态</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><a class="customer-link" onclick="navigateTo('customer-detail')">华远科技</a></td>
+                  <td><span class="tag tag-teal tag-ai">数据安全需求</span></td>
+                  <td>95%<div class="conf-bar"><div class="conf-fill conf-high" style="width:95%"></div></div></td>
+                  <td>企微对话</td>
+                  <td style="font-size:11px;color:var(--muted)">30 分钟前</td>
+                  <td><span class="tag tag-orange" style="font-size:10px;">待确认</span></td>
+                </tr>
+                <tr>
+                  <td><a class="customer-link" onclick="navigateTo('customer-detail')">明德集团</a></td>
+                  <td><span class="tag tag-orange tag-ai">价格敏感型</span></td>
+                  <td>91%<div class="conf-bar"><div class="conf-fill conf-high" style="width:91%"></div></div></td>
+                  <td>行为+对话</td>
+                  <td style="font-size:11px;color:var(--muted)">1 小时前</td>
+                  <td><span class="tag tag-orange" style="font-size:10px;">待确认</span></td>
+                </tr>
+                <tr>
+                  <td><a class="customer-link" onclick="navigateTo('customer-detail')">盛通信息</a></td>
+                  <td><span class="tag tag-red tag-ai">流失预警</span></td>
+                  <td>82%<div class="conf-bar"><div class="conf-fill conf-mid" style="width:82%"></div></div></td>
+                  <td>行为模型</td>
+                  <td style="font-size:11px;color:var(--muted)">2 小时前</td>
+                  <td><span class="tag tag-green" style="font-size:10px;">已自动入库</span></td>
+                </tr>
+                <tr>
+                  <td>瑞恒达物流</td>
+                  <td><span class="tag tag-green tag-ai">高意向</span> <span class="tag tag-blue tag-ai">物流行业</span></td>
+                  <td>93%/89%</td>
+                  <td>企微对话</td>
+                  <td style="font-size:11px;color:var(--muted)">3 小时前</td>
+                  <td><span class="tag tag-green" style="font-size:10px;">已自动入库</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============================================================ -->
+      <!-- PAGE: CUSTOMER LIST                                          -->
+      <!-- ============================================================ -->
+      <div class="page" id="page-customer-list">
+        <div class="page-header">
+          <div class="page-title">客户列表</div>
+          <div class="page-desc">查看所有客户及其 AI 标签概览，点击客户名称进入详情</div>
+        </div>
+
+        <div class="filter-bar">
+          <span class="filter-chip active" onclick="filterCustomers('all')">全部 (12,847)</span>
+          <span class="filter-chip" onclick="filterCustomers('vip')">A级客户 (1,234)</span>
+          <span class="filter-chip" onclick="filterCustomers('intent')">高意向 (2,567)</span>
+          <span class="filter-chip" onclick="filterCustomers('risk')">风险预警 (567)</span>
+          <span class="filter-chip" onclick="filterCustomers('notag')">无标签 (612)</span>
+          <span style="margin-left:auto;">
+            <button class="btn btn-sm btn-primary" onclick="navigateTo('auto-tag')">&#10022; 批量 AI 补标</button>
+          </span>
+        </div>
+
+        <div class="card">
+          <div class="card-body" style="padding:0;">
+            <table class="data-table" id="customerTable">
+              <thead>
+                <tr><th>客户名称</th><th>行业</th><th>标签数</th><th>核心标签</th><th>价值等级</th><th>决策阶段</th><th>最后活跃</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><a class="customer-link" onclick="navigateTo('customer-detail')">华远科技</a></td>
+                  <td>金融科技</td>
+                  <td>48</td>
+                  <td><span class="tag tag-teal" style="font-size:10px;">数据安全需求</span> <span class="tag tag-orange" style="font-size:10px;">价格敏感</span> <span class="tag tag-blue" style="font-size:10px;">方案评估期</span></td>
+                  <td><span class="tag tag-red" style="font-size:10px;">A级</span></td>
+                  <td><span class="tag tag-blue" style="font-size:10px;">方案评估</span></td>
+                  <td style="font-size:11px;color:var(--muted)">3 小时前</td>
+                </tr>
+                <tr>
+                  <td><a class="customer-link" onclick="navigateTo('customer-detail')">明德集团</a></td>
+                  <td>制造业</td>
+                  <td>35</td>
+                  <td><span class="tag tag-orange" style="font-size:10px;">价格敏感</span> <span class="tag tag-green" style="font-size:10px;">效率提升</span></td>
+                  <td><span class="tag tag-orange" style="font-size:10px;">B级</span></td>
+                  <td><span class="tag tag-teal" style="font-size:10px;">需求发现</span></td>
+                  <td style="font-size:11px;color:var(--muted)">1 天前</td>
+                </tr>
+                <tr>
+                  <td>盛通信息</td>
+                  <td>互联网</td>
+                  <td>52</td>
+                  <td><span class="tag tag-red" style="font-size:10px;">流失预警</span> <span class="tag tag-purple" style="font-size:10px;">活跃下降</span></td>
+                  <td><span class="tag tag-red" style="font-size:10px;">A级</span></td>
+                  <td><span class="tag tag-gray" style="font-size:10px;">已成交</span></td>
+                  <td style="font-size:11px;color:var(--muted)">15 天前</td>
+                </tr>
+                <tr>
+                  <td>瑞恒达物流</td>
+                  <td>物流</td>
+                  <td>28</td>
+                  <td><span class="tag tag-green" style="font-size:10px;">高意向</span> <span class="tag tag-blue" style="font-size:10px;">物流行业</span></td>
+                  <td><span class="tag tag-orange" style="font-size:10px;">B级</span></td>
+                  <td><span class="tag tag-teal" style="font-size:10px;">方案评估</span></td>
+                  <td style="font-size:11px;color:var(--muted)">3 小时前</td>
+                </tr>
+                <tr>
+                  <td>鼎新教育</td>
+                  <td>教育</td>
+                  <td>0</td>
+                  <td><span style="color:var(--light);font-size:12px;">暂无标签</span></td>
+                  <td><span class="tag tag-gray" style="font-size:10px;">未评级</span></td>
+                  <td><span class="tag tag-gray" style="font-size:10px;">未知</span></td>
+                  <td style="font-size:11px;color:var(--muted)">5 天前</td>
+                </tr>
+                <tr>
+                  <td>金桥医疗</td>
+                  <td>医疗</td>
+                  <td>41</td>
+                  <td><span class="tag tag-purple" style="font-size:10px;">合规需求</span> <span class="tag tag-teal" style="font-size:10px;">数据安全</span></td>
+                  <td><span class="tag tag-red" style="font-size:10px;">A级</span></td>
+                  <td><span class="tag tag-orange" style="font-size:10px;">商务谈判</span></td>
+                  <td style="font-size:11px;color:var(--muted)">6 小时前</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============================================================ -->
+      <!-- PAGE: CUSTOMER DETAIL                                        -->
+      <!-- ============================================================ -->
+      <div class="page" id="page-customer-detail">
+        <div class="page-header" style="display:flex;justify-content:space-between;align-items:flex-start;">
+          <div>
+            <div style="display:flex;align-items:center;gap:12px;margin-bottom:4px;">
+              <div class="page-title" style="margin-bottom:0;">华远科技</div>
+              <span class="tag tag-red">A级客户</span>
+              <span class="tag tag-blue">方案评估期</span>
+            </div>
+            <div class="page-desc">金融科技 · 280 人 · 北京市 · 创建于 2024-03-15 · 负责人：张明</div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-sm btn-outline">&#9993; 发送消息</button>
+            <button class="btn btn-sm btn-primary" onclick="runSingleAnalysis()">&#10022; AI 分析</button>
+          </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats-row" style="grid-template-columns: repeat(4,1fr);">
+          <div class="stat-card"><div class="stat-value">48</div><div class="stat-label">总标签数</div></div>
+          <div class="stat-card"><div class="stat-value">87%</div><div class="stat-label">AI 标签占比</div></div>
+          <div class="stat-card"><div class="stat-value">92%</div><div class="stat-label">平均置信度</div></div>
+          <div class="stat-card"><div class="stat-value">3天前</div><div class="stat-label">最后更新</div></div>
+        </div>
+
+        <!-- Pending Tags Alert -->
+        <div class="pending-bar" style="margin-bottom:16px;">
+          <span class="pending-bar-label">&#9888; 3 个 AI 新标签待确认</span>
+          <span class="tag tag-orange tag-ai">预算 80 万以内</span>
+          <span class="tag tag-blue tag-ai">CTO 为决策人</span>
+          <span class="tag tag-teal tag-ai">数据量 50TB</span>
+          <div style="margin-left:auto;display:flex;gap:6px;">
+            <button class="btn btn-xs btn-ghost" onclick="showToast('已跳过全部待确认标签','info')">跳过</button>
+            <button class="btn btn-xs btn-primary" onclick="confirmAllTags()">全部确认</button>
+          </div>
+        </div>
+
+        <!-- Main content grid -->
+        <div class="grid-sidebar">
+          <!-- Left: Tag overview -->
+          <div>
+            <div class="card">
+              <div class="card-header">
+                <span class="card-title">AI 标签概览</span>
+              </div>
+              <div class="card-body">
+                <div class="tag-group">
+                  <div class="tag-group-label">需求意图</div>
+                  <div class="tag-group-tags">
+                    <span class="tag tag-teal">数据安全需求 <small>95%</small></span>
+                    <span class="tag tag-blue">等保三级合规 <small>92%</small></span>
+                    <span class="tag tag-green">GDPR 关注 <small>78%</small></span>
+                  </div>
+                </div>
+                <div class="tag-group">
+                  <div class="tag-group-label">行为特征</div>
+                  <div class="tag-group-tags">
+                    <span class="tag tag-orange">价格敏感型 <small>88%</small></span>
+                    <span class="tag tag-blue">方案对比期 <small>82%</small></span>
+                    <span class="tag tag-purple">高频访问官网 <small>90%</small></span>
+                  </div>
+                </div>
+                <div class="tag-group">
+                  <div class="tag-group-label">决策阶段</div>
+                  <div class="tag-group-tags">
+                    <span class="tag tag-green">方案评估期 <small>85%</small></span>
+                    <span class="tag tag-teal">技术验证中 <small>80%</small></span>
+                  </div>
+                </div>
+                <div class="tag-group">
+                  <div class="tag-group-label">价值分级</div>
+                  <div class="tag-group-tags">
+                    <span class="tag tag-red">A级客户 <small>91%</small></span>
+                    <span class="tag tag-orange">高价值潜力 <small>86%</small></span>
+                  </div>
+                </div>
+                <div class="tag-group">
+                  <div class="tag-group-label">风险预警</div>
+                  <div class="tag-group-tags">
+                    <span class="tag tag-red">竞品接触风险 <small>72%</small></span>
+                  </div>
+                </div>
+                <div class="tag-group">
+                  <div class="tag-group-label">交易属性</div>
+                  <div class="tag-group-tags">
+                    <span class="tag tag-gray">预算 80 万以内 <small>90%</small></span>
+                    <span class="tag tag-purple">数据量 50TB <small>88%</small></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Insights + History -->
+          <div>
+            <!-- AI 跟进建议 -->
+            <div class="card">
+              <div class="card-header">
+                <span class="card-title">AI 跟进建议</span>
+                <span class="tag tag-teal" style="font-size:10px;">3 条建议</span>
+              </div>
+              <div class="card-body">
+                <div class="insight-card green">
+                  <div class="insight-card-title">建议 1：发送等保三级定制方案</div>
+                  <div>客户近 7 天多次搜索"等保三级方案"并在方案中心停留超过 15 分钟。建议发送定制化方案，强调合规性和性价比（客户价格敏感）。</div>
+                </div>
+                <div class="insight-card blue">
+                  <div class="insight-card-title">建议 2：安排技术交流会</div>
+                  <div>客户处于"技术验证"阶段，CTO 李伟为关键决策人。建议安排产品技术团队与李伟做一次 30 分钟线上技术交流。</div>
+                </div>
+                <div class="insight-card red">
+                  <div class="insight-card-title">风险提醒：竞品接触</div>
+                  <div>检测到客户近期访问了竞品 A 的官网（基于行业公开数据推断），建议尽快推进方案报价，抢夺决策窗口。</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- AI 分析来源: Chat -->
+            <div class="card">
+              <div class="card-header">
+                <span class="card-title">标签来源 — 企微对话（近 7 天）</span>
+                <button class="btn btn-xs btn-ghost" onclick="navigateTo('auto-tag')">查看完整分析</button>
+              </div>
+              <div class="card-body">
+                <div class="chat-container">
+                  <div class="chat-msg user">
+                    <div class="chat-avatar customer">客</div>
+                    <div class="chat-bubble">你好，我们最近在做数据安全方面的合规升级，想了解一下你们的解决方案</div>
+                  </div>
+                  <div class="chat-msg">
+                    <div class="chat-avatar ai">AI</div>
+                    <div class="chat-bubble">好的，请问贵司数据规模大概在什么量级？主要关注哪些合规标准？</div>
+                  </div>
+                  <div class="chat-msg user">
+                    <div class="chat-avatar customer">客</div>
+                    <div class="chat-bubble">大概 50TB，主要是等保三级和 GDPR。另外领导比较关注价格，预算控制在 80 万以内</div>
+                  </div>
+                  <div class="chat-msg">
+                    <div class="chat-avatar ai">AI</div>
+                    <div class="chat-bubble">
+                      没问题，50TB 我们有多套方案可选。我整理一份针对等保三级 + GDPR 的方案给您，预算 80 万内完全有合适的配置。
+                      <div class="chat-tag-area">
+                        <div class="chat-tag-label">AI 实时提取</div>
+                        <span class="tag tag-teal tag-ai">数据安全需求</span>
+                        <span class="tag tag-blue tag-ai">等保三级</span>
+                        <span class="tag tag-orange tag-ai">预算 80 万</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============================================================ -->
+      <!-- PAGE: AUTO TAG                                              -->
+      <!-- ============================================================ -->
+      <div class="page" id="page-ai-tagging">
+        <div class="page-header">
+          <div class="page-title">AI 自动标签生成</div>
+          <div class="page-desc">基于 LLM 自动从沟通数据、行为日志、业务记录中提取并生成客户标签</div>
+        </div>
+
+        <!-- Mode tabs -->
+        <div class="tabs" id="autoTagTabs">
+          <button class="tab-btn active" onclick="switchAutoTagTab('single')">单客户分析</button>
+          <button class="tab-btn" onclick="switchAutoTagTab('batch')">批量补标</button>
+          <button class="tab-btn" onclick="switchAutoTagTab('queue')">待确认队列</button>
+        </div>
+
+        <!-- Tab: Single -->
+        <div class="tab-panel active" id="at-single">
+          <div class="nl-box">
+            <div style="font-size:13px;font-weight:600;margin-bottom:10px;">选择要分析的客户</div>
+            <div style="display:flex;gap:10px;">
+              <select class="form-select" style="width:300px;">
+                <option>华远科技 — 金融科技</option>
+                <option>明德集团 — 制造业</option>
+                <option>盛通信息 — 互联网</option>
+                <option>瑞恒达物流 — 物流</option>
+                <option>金桥医疗 — 医疗</option>
+              </select>
+              <button class="btn btn-primary" onclick="runSingleAnalysis()">&#10022; 开始 AI 分析</button>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <span class="card-title">企微对话分析</span>
+                <span style="font-size:11px;color:var(--muted);">近 7 天 · 12 条消息</span>
+              </div>
+              <div class="card-body">
+                <div class="chat-container">
+                  <div class="chat-msg user">
+                    <div class="chat-avatar customer">客</div>
+                    <div class="chat-bubble">你好，我们最近在做数据安全方面的合规升级</div>
+                  </div>
+                  <div class="chat-msg">
+                    <div class="chat-avatar ai">AI</div>
+                    <div class="chat-bubble">好的，请问贵司数据规模大概在什么量级？主要关注哪些合规标准？</div>
+                  </div>
+                  <div class="chat-msg user">
+                    <div class="chat-avatar customer">客</div>
+                    <div class="chat-bubble">大概 50TB，主要是等保三级和 GDPR。预算控制在 80 万以内</div>
+                  </div>
+                  <div class="chat-msg">
+                    <div class="chat-avatar ai">AI</div>
+                    <div class="chat-bubble">
+                      我整理一份方案给您。
+                      <div class="chat-tag-area">
+                        <div class="chat-tag-label">AI 实时提取</div>
+                        <span class="tag tag-teal tag-ai">数据安全需求</span>
+                        <span class="tag tag-blue tag-ai">等保三级</span>
+                        <span class="tag tag-orange tag-ai">预算 80 万</span>
+                        <span class="tag tag-purple tag-ai">价格敏感</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <span class="card-title">AI 提取结果</span>
+                <button class="btn btn-xs btn-primary" onclick="confirmAllTags()">确认并应用</button>
+              </div>
+              <div class="card-body" style="padding:0;">
+                <table class="data-table">
+                  <thead><tr><th>标签</th><th>置信度</th><th>来源</th><th>操作</th></tr></thead>
+                  <tbody>
+                    <tr><td><span class="tag tag-teal">数据安全需求</span></td><td>95%<div class="conf-bar"><div class="conf-fill conf-high" style="width:95%"></div></div></td><td>对话第 1 条</td><td><button class="btn btn-xs btn-primary" onclick="showToast('已确认标签：数据安全需求','success')">确认</button></td></tr>
+                    <tr><td><span class="tag tag-blue">等保三级合规</span></td><td>92%<div class="conf-bar"><div class="conf-fill conf-high" style="width:92%"></div></div></td><td>对话第 3 条</td><td><button class="btn btn-xs btn-primary" onclick="showToast('已确认标签：等保三级合规','success')">确认</button></td></tr>
+                    <tr><td><span class="tag tag-orange">价格敏感型</span></td><td>88%<div class="conf-bar"><div class="conf-fill conf-high" style="width:88%"></div></div></td><td>对话+浏览</td><td><button class="btn btn-xs btn-primary" onclick="showToast('已确认标签：价格敏感型','success')">确认</button></td></tr>
+                    <tr><td><span class="tag tag-purple">预算 80 万以内</span></td><td>90%<div class="conf-bar"><div class="conf-fill conf-high" style="width:90%"></div></div></td><td>对话第 3 条</td><td><button class="btn btn-xs btn-outline" onclick="showToast('已修改该标签','info')">修改</button></td></tr>
+                    <tr><td><span class="tag tag-green">GDPR 关注</span></td><td>78%<div class="conf-bar"><div class="conf-fill conf-mid" style="width:78%"></div></div></td><td>对话第 3 条</td><td><button class="btn btn-xs btn-primary" onclick="showToast('已确认标签：GDPR 关注','success')">确认</button></td></tr>
+                    <tr><td><span class="tag tag-blue">意向强烈</span></td><td>85%<div class="conf-bar"><div class="conf-fill conf-high" style="width:85%"></div></div></td><td>综合评估</td><td><button class="btn btn-xs btn-primary" onclick="showToast('已确认标签：意向强烈','success')">确认</button></td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab: Batch -->
+        <div class="tab-panel" id="at-batch">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">批量 AI 补标</span>
+              <span class="tag tag-orange" style="font-size:10px;">612 个客户无标签</span>
+            </div>
+            <div class="card-body">
+              <div style="display:flex;gap:12px;align-items:center;margin-bottom:16px;flex-wrap:wrap;">
+                <div>
+                  <div class="form-label">筛选条件</div>
+                  <select class="form-select" style="width:200px;">
+                    <option>所有无标签客户 (612)</option>
+                    <option>标签数 < 5 的客户 (1,834)</option>
+                    <option>最近 30 天有互动的客户 (423)</option>
+                  </select>
+                </div>
+                <div>
+                  <div class="form-label">分析数据源</div>
+                  <select class="form-select" style="width:200px;">
+                    <option>全部数据源</option>
+                    <option>仅企微对话</option>
+                    <option>仅行为数据</option>
+                  </select>
+                </div>
+                <div style="align-self:flex-end;">
+                  <button class="btn btn-primary" onclick="runBatchAnalysis()">&#10022; 开始批量分析</button>
+                </div>
+              </div>
+
+              <div id="batchResult" style="display:none;" class="fade-in">
+                <div style="background:#F0FDF4;border:1px solid #BBF7D0;border-radius:8px;padding:14px;margin-bottom:16px;">
+                  <div style="font-size:13px;font-weight:700;color:#166534;margin-bottom:4px;">批量分析完成</div>
+                  <div style="font-size:12px;color:#065F46;">已为 612 个客户生成 4,389 个标签，平均每个客户 7.2 个标签。预计准确率 86%。</div>
+                </div>
+                <div class="stats-row" style="grid-template-columns:repeat(4,1fr);margin-bottom:16px;">
+                  <div class="stat-card"><div class="stat-value" style="font-size:20px;">612</div><div class="stat-label">分析客户数</div></div>
+                  <div class="stat-card"><div class="stat-value" style="font-size:20px;">4,389</div><div class="stat-label">生成标签数</div></div>
+                  <div class="stat-card"><div class="stat-value" style="font-size:20px;">7.2</div><div class="stat-label">人均标签数</div></div>
+                  <div class="stat-card"><div class="stat-value" style="font-size:20px;">86%</div><div class="stat-label">预估准确率</div></div>
+                </div>
+                <table class="data-table">
+                  <thead><tr><th>客户</th><th>生成标签数</th><th>核心标签</th><th>预估准确率</th><th>操作</th></tr></thead>
+                  <tbody>
+                    <tr><td>鼎新教育</td><td>12</td><td><span class="tag tag-blue tag-ai" style="font-size:10px;">在线教育</span> <span class="tag tag-green tag-ai" style="font-size:10px;">数字化转型</span></td><td>89%</td><td><button class="btn btn-xs btn-primary" onclick="showToast('已确认','success')">确认</button></td></tr>
+                    <tr><td>恒达商贸</td><td>8</td><td><span class="tag tag-orange tag-ai" style="font-size:10px;">价格敏感</span> <span class="tag tag-purple tag-ai" style="font-size:10px;">批发行业</span></td><td>82%</td><td><button class="btn btn-xs btn-primary" onclick="showToast('已确认','success')">确认</button></td></tr>
+                    <tr><td>智联科技</td><td>15</td><td><span class="tag tag-teal tag-ai" style="font-size:10px;">云服务需求</span> <span class="tag tag-blue tag-ai" style="font-size:10px;">高意向</span></td><td>91%</td><td><button class="btn btn-xs btn-primary" onclick="showToast('已确认','success')">确认</button></td></tr>
+                  </tbody>
+                </table>
+                <div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end;">
+                  <button class="btn btn-outline">全部驳回</button>
+                  <button class="btn btn-primary" onclick="showToast('已确认全部 612 个客户的 AI 标签','success')">确认并应用全部 (612 客户)</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab: Queue -->
+        <div class="tab-panel" id="at-queue">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">待确认标签队列</span>
+              <span class="tag tag-orange" style="font-size:10px;">23 个标签待确认</span>
+            </div>
+            <div class="card-body" style="padding:0;">
+              <table class="data-table">
+                <thead><tr><th>客户</th><th>标签</th><th>类别</th><th>置信度</th><th>来源</th><th>时间</th><th>操作</th></tr></thead>
+                <tbody>
+                  <tr><td><a class="customer-link" onclick="navigateTo('customer-detail')">华远科技</a></td><td><span class="tag tag-orange">预算 80 万以内</span></td><td>交易属性</td><td>90%<div class="conf-bar"><div class="conf-fill conf-high" style="width:90%"></div></div></td><td>企微对话</td><td style="font-size:11px;color:var(--muted)">30分钟前</td><td><button class="btn btn-xs btn-primary" onclick="showToast('已确认','success')">确认</button> <button class="btn btn-xs btn-ghost">驳回</button></td></tr>
+                  <tr><td><a class="customer-link" onclick="navigateTo('customer-detail')">华远科技</a></td><td><span class="tag tag-blue">CTO 为决策人</span></td><td>属性</td><td>95%<div class="conf-bar"><div class="conf-fill conf-high" style="width:95%"></div></div></td><td>企微对话</td><td style="font-size:11px;color:var(--muted)">30分钟前</td><td><button class="btn btn-xs btn-primary" onclick="showToast('已确认','success')">确认</button> <button class="btn btn-xs btn-ghost">驳回</button></td></tr>
+                  <tr><td><a class="customer-link" onclick="navigateTo('customer-detail')">明德集团</a></td><td><span class="tag tag-teal">效率提升需求</span></td><td>需求意图</td><td>86%<div class="conf-bar"><div class="conf-fill conf-mid" style="width:86%"></div></div></td><td>邮件</td><td style="font-size:11px;color:var(--muted)">1小时前</td><td><button class="btn btn-xs btn-primary" onclick="showToast('已确认','success')">确认</button> <button class="btn btn-xs btn-ghost">驳回</button></td></tr>
+                  <tr><td><a class="customer-link" onclick="navigateTo('customer-detail')">明德集团</a></td><td><span class="tag tag-orange">价格敏感型</span></td><td>行为特征</td><td>91%<div class="conf-bar"><div class="conf-fill conf-high" style="width:91%"></div></div></td><td>对话+行为</td><td style="font-size:11px;color:var(--muted)">1小时前</td><td><button class="btn btn-xs btn-primary" onclick="showToast('已确认','success')">确认</button> <button class="btn btn-xs btn-ghost">驳回</button></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============================================================ -->
+      <!-- PAGE: TAG MANAGE                                            -->
+      <!-- ============================================================ -->
+      <div class="page" id="page-tag-management">
+        <div class="page-header">
+          <div class="page-title">标签体系管理</div>
+          <div class="page-desc">管理标签分类结构、查看标签使用统计、审核 AI 推荐的新标签</div>
+        </div>
+
+        <div class="grid-sidebar">
+          <!-- Left: Tree -->
+          <div class="card">
+            <div class="card-header"><span class="card-title" style="font-size:13px;">标签分类</span></div>
+            <div class="card-body" style="padding:8px;">
+              <div class="tree-item active" onclick="selectTreeItem(this)">&#9660; 需求意图 <span class="tree-count">(12)</span></div>
+              <div class="tree-children" style="margin-bottom:8px;">
+                <div class="tree-item">数据安全需求</div>
+                <div class="tree-item">效率提升需求</div>
+                <div class="tree-item">成本优化需求</div>
+                <div class="tree-item">数字化转型</div>
+              </div>
+              <div class="tree-item" onclick="selectTreeItem(this)">&#9660; 行为特征 <span class="tree-count">(18)</span></div>
+              <div class="tree-children" style="margin-bottom:8px;">
+                <div class="tree-item">价格敏感型</div>
+                <div class="tree-item">高频活跃</div>
+                <div class="tree-item">低频沉默</div>
+                <div class="tree-item">方案对比期</div>
+              </div>
+              <div class="tree-item" onclick="selectTreeItem(this)">&#9660; 决策阶段 <span class="tree-count">(8)</span></div>
+              <div class="tree-item" onclick="selectTreeItem(this)">&#9660; 价值分级 <span class="tree-count">(6)</span></div>
+              <div class="tree-item" onclick="selectTreeItem(this)">&#9660; 风险预警 <span class="tree-count">(5)</span></div>
+              <div class="tree-item" onclick="selectTreeItem(this)">&#9660; 交易属性 <span class="tree-count">(14)</span></div>
+              <div style="margin-top:12px;border-top:1px solid var(--border);padding-top:10px;">
+                <button class="btn btn-sm btn-outline" style="width:100%;">+ 新建分类</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Tag list -->
+          <div>
+            <div class="card">
+              <div class="card-header">
+                <span class="card-title">需求意图（12 个标签）</span>
+                <div style="display:flex;gap:8px;">
+                  <button class="btn btn-sm btn-outline">&#10022; AI 推荐新标签</button>
+                  <button class="btn btn-sm btn-primary">+ 新建标签</button>
+                </div>
+              </div>
+              <div class="card-body" style="padding:0;">
+                <table class="data-table">
+                  <thead><tr><th>标签名称</th><th>覆盖客户</th><th>AI 生成占比</th><th>平均置信度</th><th>过期策略</th><th>状态</th></tr></thead>
+                  <tbody>
+                    <tr><td>数据安全需求</td><td>2,341</td><td>78%</td><td>91%<div class="conf-bar"><div class="conf-fill conf-high" style="width:91%"></div></div></td><td>90 天</td><td><span style="color:var(--success);font-size:11px;font-weight:600;">启用</span></td></tr>
+                    <tr><td>效率提升需求</td><td>1,856</td><td>65%</td><td>87%<div class="conf-bar"><div class="conf-fill conf-high" style="width:87%"></div></div></td><td>90 天</td><td><span style="color:var(--success);font-size:11px;font-weight:600;">启用</span></td></tr>
+                    <tr><td>成本优化需求</td><td>1,203</td><td>72%</td><td>84%<div class="conf-bar"><div class="conf-fill conf-mid" style="width:84%"></div></div></td><td>90 天</td><td><span style="color:var(--success);font-size:11px;font-weight:600;">启用</span></td></tr>
+                    <tr><td>数字化转型需求</td><td>987</td><td>58%</td><td>79%<div class="conf-bar"><div class="conf-fill conf-mid" style="width:79%"></div></div></td><td>90 天</td><td><span style="color:var(--success);font-size:11px;font-weight:600;">启用</span></td></tr>
+                    <tr><td>合规管理需求</td><td>756</td><td>81%</td><td>93%<div class="conf-bar"><div class="conf-fill conf-high" style="width:93%"></div></div></td><td>90 天</td><td><span style="color:var(--success);font-size:11px;font-weight:600;">启用</span></td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <span class="card-title">AI 推荐新标签 <span class="tag tag-teal" style="font-size:10px;">3 个待审核</span></span>
+              </div>
+              <div class="card-body">
+                <div style="border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:10px;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                    <span style="font-weight:600;font-size:13px;">合规审计需求</span>
+                    <span class="tag tag-blue" style="font-size:10px;">建议归入：需求意图</span>
+                  </div>
+                  <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">AI 发现 156 个客户在沟通中提到"审计"、"合规检查"相关内容，与现有"合规管理需求"标签语义重叠度仅 62%，建议新建独立标签。</div>
+                  <div style="display:flex;gap:8px;">
+                    <button class="btn btn-xs btn-primary" onclick="showToast('已采纳新标签：合规审计需求','success')">采纳</button>
+                    <button class="btn btn-xs btn-outline">合并到现有标签</button>
+                    <button class="btn btn-xs btn-ghost">忽略</button>
+                  </div>
+                </div>
+                <div style="border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:10px;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                    <span style="font-weight:600;font-size:13px;">续约意向</span>
+                    <span class="tag tag-blue" style="font-size:10px;">建议归入：需求意图</span>
+                  </div>
+                  <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">AI 发现 89 个已成交客户近期表现出续约讨论行为，建议新建"续约意向"标签用于客户成功团队。</div>
+                  <div style="display:flex;gap:8px;">
+                    <button class="btn btn-xs btn-primary" onclick="showToast('已采纳新标签：续约意向','success')">采纳</button>
+                    <button class="btn btn-xs btn-ghost">忽略</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============================================================ -->
+      <!-- PAGE: SEGMENT                                               -->
+      <!-- ============================================================ -->
+      <div class="page" id="page-segment">
+        <div class="page-header">
+          <div class="page-title">智能客户分群</div>
+          <div class="page-desc">用自然语言描述目标客群，AI 自动解析条件并返回匹配客户</div>
+        </div>
+
+        <div class="tabs" id="segTabs">
+          <button class="tab-btn active" onclick="switchSegTab('nl')">自然语言分群</button>
+          <button class="tab-btn" onclick="switchSegTab('saved')">已保存分群</button>
+          <button class="tab-btn" onclick="switchSegTab('recommended')">AI 推荐</button>
+        </div>
+
+        <div class="tab-panel active" id="seg-nl">
+          <div class="nl-box">
+            <div style="font-size:13px;font-weight:600;margin-bottom:10px;">用自然语言描述你想找的客户</div>
+            <div class="nl-box-input-row">
+              <input class="nl-box-input" id="nlSegmentInput" value="找出近期关注数据安全、公司规模 200 人以上、过去 3 个月有咨询但未成交的客户">
+              <button class="btn btn-primary" onclick="runNLSegment()">&#10022; 生成分群</button>
+            </div>
+          </div>
+
+          <div id="nlSegmentResult" style="display:none;" class="fade-in">
+            <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">AI 解析条件（点击可调整）</div>
+            <div class="parsed-conditions">
+              <span class="tag tag-teal" style="padding:6px 14px;">标签包含：数据安全需求</span>
+              <span class="tag tag-blue" style="padding:6px 14px;">公司规模 ≥ 200 人</span>
+              <span class="tag tag-orange" style="padding:6px 14px;">近 3 个月有咨询</span>
+              <span class="tag tag-red" style="padding:6px 14px;">未成交客户</span>
+            </div>
+
+            <div class="stats-row" style="grid-template-columns:repeat(3,1fr);">
+              <div class="stat-card"><div class="stat-value">347</div><div class="stat-label">匹配客户</div></div>
+              <div class="stat-card"><div class="stat-value">89%</div><div class="stat-label">平均匹配度</div></div>
+              <div class="stat-card"><div class="stat-value">1.2s</div><div class="stat-label">查询耗时</div></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <span class="card-title">匹配客户列表（前 10 条）</span>
+                <div style="display:flex;gap:8px;">
+                  <button class="btn btn-sm btn-outline" onclick="showToast('已保存为分群','success')">保存分群</button>
+                  <button class="btn btn-sm btn-outline">导出</button>
+                  <button class="btn btn-sm btn-primary" onclick="showToast('已同步至营销活动系统','success')">同步至营销</button>
+                </div>
+              </div>
+              <div class="card-body" style="padding:0;">
+                <table class="data-table">
+                  <thead><tr><th>客户</th><th>匹配标签</th><th>匹配度</th><th>决策阶段</th><th>操作</th></tr></thead>
+                  <tbody>
+                    <tr><td><a class="customer-link" onclick="navigateTo('customer-detail')">华远科技</a></td><td><span class="tag tag-teal" style="font-size:10px;">数据安全</span></td><td>96%</td><td>方案评估</td><td><button class="btn btn-xs btn-ghost">查看</button></td></tr>
+                    <tr><td><a class="customer-link" onclick="navigateTo('customer-detail')">金桥医疗</a></td><td><span class="tag tag-purple" style="font-size:10px;">合规需求</span></td><td>94%</td><td>商务谈判</td><td><button class="btn btn-xs btn-ghost">查看</button></td></tr>
+                    <tr><td>安信数据</td><td><span class="tag tag-teal" style="font-size:10px;">数据安全</span></td><td>91%</td><td>方案评估</td><td><button class="btn btn-xs btn-ghost">查看</button></td></tr>
+                    <tr><td>博远科技</td><td><span class="tag tag-blue" style="font-size:10px;">等保三级</span></td><td>88%</td><td>需求发现</td><td><button class="btn btn-xs btn-ghost">查看</button></td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="seg-saved">
+          <div class="seg-cards">
+            <div class="seg-card">
+              <div class="seg-card-header"><span class="seg-card-name">数据安全高意向未成交</span><span class="seg-card-count">347 人</span></div>
+              <div class="seg-card-desc">标签：数据安全需求 + 未成交 + 近 3 月有咨询</div>
+              <div><span class="tag tag-teal" style="font-size:10px;">数据安全</span> <span class="tag tag-red" style="font-size:10px;">未成交</span></div>
+            </div>
+            <div class="seg-card">
+              <div class="seg-card-header"><span class="seg-card-name">Q3 重点跟进</span><span class="seg-card-count">156 人</span></div>
+              <div class="seg-card-desc">谈判期 + 高意向 + 近 7 天有沟通</div>
+              <div><span class="tag tag-green" style="font-size:10px;">谈判期</span> <span class="tag tag-blue" style="font-size:10px;">高意向</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="seg-recommended">
+          <div style="font-size:13px;color:var(--muted);margin-bottom:14px;">AI 基于客户标签全局分析，自动发现以下值得关注客群</div>
+          <div class="seg-cards">
+            <div class="seg-card">
+              <div class="seg-card-header"><span class="seg-card-name">高价值流失预警</span><span class="seg-card-count">89 人</span></div>
+              <div class="seg-card-desc">A级客户 + 近 30 天无互动 + 活跃度下降 > 50%</div>
+              <div><span class="tag tag-red" style="font-size:10px;">A级</span> <span class="tag tag-orange" style="font-size:10px;">活跃下降</span></div>
+              <div style="margin-top:10px;"><button class="btn btn-xs btn-primary" onclick="showToast('已保存并通知销售','success')">保存并通知销售</button></div>
+            </div>
+            <div class="seg-card">
+              <div class="seg-card-header"><span class="seg-card-name">近期成单机会</span><span class="seg-card-count">156 人</span></div>
+              <div class="seg-card-desc">商务谈判期 + 高意向 + 近 7 天有沟通</div>
+              <div><span class="tag tag-green" style="font-size:10px;">谈判期</span> <span class="tag tag-teal" style="font-size:10px;">高意向</span></div>
+              <div style="margin-top:10px;"><button class="btn btn-xs btn-primary" onclick="showToast('已保存分群','success')">保存分群</button></div>
+            </div>
+            <div class="seg-card">
+              <div class="seg-card-header"><span class="seg-card-name">交叉销售机会</span><span class="seg-card-count">234 人</span></div>
+              <div class="seg-card-desc">已购产品 A + 未购产品 B + 产品 B 相关行为</div>
+              <div><span class="tag tag-blue" style="font-size:10px;">已购A</span> <span class="tag tag-purple" style="font-size:10px;">未购B</span></div>
+              <div style="margin-top:10px;"><button class="btn btn-xs btn-primary" onclick="showToast('已保存分群','success')">保存分群</button></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============================================================ -->
+      <!-- PAGE: INSIGHT                                               -->
+      <!-- ============================================================ -->
+      <div class="page" id="page-insight">
+        <div class="page-header">
+          <div class="page-title">标签洞察</div>
+          <div class="page-desc">AI 分析标签分布趋势、发现标签组合模式、生成业务行动建议</div>
+        </div>
+
+        <div class="tabs">
+          <button class="tab-btn active">分布分析</button>
+          <button class="tab-btn">组合模式</button>
+          <button class="tab-btn">行动建议</button>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header"><span class="card-title">需求趋势变化</span></div>
+            <div class="card-body">
+              <div style="margin-bottom:16px;">
+                <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
+                  <span>数据安全需求</span><span style="color:var(--success);font-weight:600;">&#9650; 6.2% 较上月</span>
+                </div>
+                <div class="progress-track"><div class="progress-fill" style="width:82%;"></div></div>
+                <div style="font-size:11px;color:var(--muted);margin-top:2px;">覆盖 2,341 客户 (18.2%)</div>
+              </div>
+              <div style="margin-bottom:16px;">
+                <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
+                  <span>效率提升需求</span><span style="color:var(--success);font-weight:600;">&#9650; 3.1% 较上月</span>
+                </div>
+                <div class="progress-track"><div class="progress-fill" style="width:65%;background:var(--info);"></div></div>
+                <div style="font-size:11px;color:var(--muted);margin-top:2px;">覆盖 1,856 客户 (14.4%)</div>
+              </div>
+              <div style="margin-bottom:16px;">
+                <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
+                  <span>成本优化需求</span><span style="color:var(--muted);">— 持平</span>
+                </div>
+                <div class="progress-track"><div class="progress-fill" style="width:42%;background:var(--warning);"></div></div>
+                <div style="font-size:11px;color:var(--muted);margin-top:2px;">覆盖 1,203 客户 (9.4%)</div>
+              </div>
+              <div>
+                <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
+                  <span>合规管理需求</span><span style="color:var(--success);font-weight:600;">&#9650; 8.7% 较上月</span>
+                </div>
+                <div class="progress-track"><div class="progress-fill" style="width:26%;background:var(--danger);"></div></div>
+                <div style="font-size:11px;color:var(--muted);margin-top:2px;">覆盖 756 客户 (5.9%)</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><span class="card-title">标签组合模式发现</span></div>
+            <div class="card-body">
+              <div class="insight-card blue">
+                <div class="insight-card-title">模式 1：价格敏感 + 高价值潜力 + 首次接触</div>
+                <div style="color:#475569;">234 个新线索符合此组合。建议策略：先用免费试用降低门槛，后续以 ROI 数据推动付费转化。</div>
+              </div>
+              <div class="insight-card green">
+                <div class="insight-card-title">模式 2：方案评估期 + 高频访问定价页</div>
+                <div style="color:#475569;">178 个客户处于此状态。建议策略：主动发送竞品对比材料，帮助客户加速决策。</div>
+              </div>
+              <div class="insight-card yellow">
+                <div class="insight-card-title">模式 3：A 级客户 + 活跃度骤降 + 竞品接触</div>
+                <div style="color:#475569;">67 个高风险客户。建议策略：立即安排销售经理回访，提供专属优惠挽留。</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============================================================ -->
+      <!-- PAGE: QUALITY MONITOR                                       -->
+      <!-- ============================================================ -->
+      <div class="page" id="page-quality">
+        <div class="page-header">
+          <div class="page-title">AI 标签质量监控</div>
+          <div class="page-desc">监控 AI 自动打标的准确率、覆盖率、一致性等核心指标</div>
+        </div>
+
+        <div class="stats-row">
+          <div class="stat-card">
+            <div class="stat-value">87.6%</div>
+            <div class="stat-label">整体准确率</div>
+            <div class="stat-change up">&#9650; 3.1% vs 上月</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">95.2%</div>
+            <div class="stat-label">标签覆盖率</div>
+            <div class="stat-change up">&#9650; 12.3% vs 上月</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">91.3%</div>
+            <div class="stat-label">一致性</div>
+            <div class="stat-change up">&#9650; 1.8% vs 上月</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">78.4%</div>
+            <div class="stat-label">采纳率</div>
+            <div class="stat-change down">&#9660; 2.1% vs 上月</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">各标签准确率排行</span>
+          </div>
+          <div class="card-body" style="padding:0;">
+            <table class="data-table">
+              <thead><tr><th>标签</th><th>准确率</th><th>趋势</th><th>样本数</th><th>状态</th></tr></thead>
+              <tbody>
+                <tr><td>数据安全需求</td><td>95%</td><td><span style="color:var(--success);">&#9650; 2%</span></td><td>234</td><td><span style="color:var(--success);font-size:11px;font-weight:600;">优秀</span></td></tr>
+                <tr><td>等保三级合规</td><td>93%</td><td><span style="color:var(--success);">&#9650; 1%</span></td><td>189</td><td><span style="color:var(--success);font-size:11px;font-weight:600;">优秀</span></td></tr>
+                <tr><td>高意向</td><td>91%</td><td><span style="color:var(--muted);">— 持平</span></td><td>312</td><td><span style="color:var(--success);font-size:11px;font-weight:600;">良好</span></td></tr>
+                <tr><td style="color:var(--danger);font-weight:600;">价格敏感型</td><td style="color:var(--danger);font-weight:600;">72%</td><td><span style="color:var(--danger);">&#9660; 8%</span></td><td>456</td><td><span style="color:var(--danger);font-size:11px;font-weight:600;">需优化</span></td></tr>
+                <tr><td>流失预警</td><td>84%</td><td><span style="color:var(--success);">&#9650; 4%</span></td><td>123</td><td><span style="color:var(--warning);font-size:11px;font-weight:600;">待改进</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">质量预警</span>
+            <span class="tag tag-red" style="font-size:10px;">2 项预警</span>
+          </div>
+          <div class="card-body">
+            <div class="insight-card red">
+              <div class="insight-card-title">"价格敏感型"标签准确率降至 72%</div>
+              <div>该标签近 7 天准确率从 80% 降至 72%，低于 85% 阈值。可能原因：模型将"询问价格"误判为"价格敏感"。建议：调整 NLP 规则，区分"询价"和"价格敏感"。</div>
+            </div>
+            <div class="insight-card yellow">
+              <div class="insight-card-title">采纳率连续两周下降</div>
+              <div>销售确认 AI 标签的采纳率从 80.5% 降至 78.4%。建议：抽样分析被驳回的标签，调整置信度阈值或优化标签描述的可理解性。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- NATURAL LANGUAGE MODAL                                       -->
+<!-- ============================================================ -->
+<div id="nlModal" class="modal" onclick="closeNLModalOnBg(event)">
+  <div class="modal-content" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-title">&#10022; 自然语言查询客户</div>
+      <div class="modal-close" onclick="closeNLModal()">&times;</div>
+    </div>
+    <div class="modal-body">
+      <div class="ai-card">
+        <div class="ai-icon">AI</div>
+        <div class="ai-content">
+          <div class="ai-suggestion">试试这样问：</div>
+          <div style="font-size:13px;color:var(--muted);margin-top:8px;line-height:1.6;">
+            · 过去30天活跃、关注数据安全的客户<br>
+            · 商务谈判阶段、金额50万以上的高价值客户<br>
+            · 近7天有沟通但尚未成交的客户
+          </div>
+        </div>
+      </div>
+      <div class="form-group" style="margin-top:14px;">
+        <label class="form-label">输入查询</label>
+        <input class="form-input" placeholder="例如：找出关注数据安全的客户" style="width:100%;" onkeydown="if(event.key==='Enter')runNLModalQuery()">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeNLModal()">取消</button>
+      <button class="btn btn-primary" onclick="runNLModalQuery()">解析并查询</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- SCRIPTS                                                      -->
+<!-- ============================================================ -->
+<script>
+  const PAGES = ['workbench', 'customer-list', 'customer-detail', 'ai-tagging', 'tag-management', 'segment', 'insight', 'quality'];
+
+  function navigateTo(pageId) {
+    PAGES.forEach(id => {
+      const el = document.getElementById('page-' + id);
+      if (el) el.classList.toggle('active', id === pageId);
+    });
+    document.querySelectorAll('.nav-item').forEach(item => {
+      item.classList.toggle('active', item.dataset.page === pageId);
+    });
+    const titles = {
+      'workbench': '工作台',
+      'customer-list': '客户列表',
+      'customer-detail': '客户详情',
+      'ai-tagging': 'AI 自动打标',
+      'tag-management': '标签管理',
+      'segment': '智能客户分群',
+      'insight': '标签洞察',
+      'quality': '质量监控'
+    };
+    document.getElementById('breadcrumb').querySelector('.bc-current').textContent = titles[pageId] || '';
+    window.scrollTo(0, 0);
+  }
+
+  function closeNLModal() {
+    document.getElementById('nlModal').classList.remove('show');
+  }
+
+  function openNLModal() {
+    document.getElementById('nlModal').classList.add('show');
+  }
+
+  function closeNLModalOnBg(e) {
+    if (e.target.id === 'nlModal') closeNLModal();
+  }
+
+  function runNLModalQuery() {
+    closeNLModal();
+    showToast('AI 已解析查询并返回匹配结果', 'success');
+  }
+
+  function runAITagging() {
+    const statusEl = document.getElementById('aiTagStatus');
+    statusEl.innerHTML = '<div class="ai-status-running"><div class="ai-spinner"></div><span>正在分析全部 12,847 个客户的对话记录...</span></div>';
+    setTimeout(() => {
+      statusEl.innerHTML = '';
+      showToast('AI 自动打标完成：新增 2,341 个标签，耗时 4.7s，覆盖 89% 客户', 'success');
+    }, 3000);
+  }
+
+  function confirmTag(tagName, element) {
+    showToast('已确认标签：' + tagName, 'success');
+    const row = element.closest('.ai-tag-item');
+    row.style.opacity = '0.3';
+    row.style.textDecoration = 'line-through';
+  }
+
+  function rejectTag(tagName, element) {
+    showToast('已驳回标签：' + tagName, 'success');
+    const row = element.closest('.ai-tag-item');
+    row.style.opacity = '0.3';
+  }
+
+  function switchSegTab(tab) {
+    document.querySelectorAll('#segTabs .tab-btn').forEach(b => {
+      b.classList.toggle('active', b.textContent.trim() === 
+        ({'nl':'自然语言分群','saved':'已保存分群','recommended':'AI 推荐'})[tab]);
+    });
+    document.getElementById('seg-nl').classList.toggle('active', tab === 'nl');
+    document.getElementById('seg-saved').classList.toggle('active', tab === 'saved');
+    document.getElementById('seg-recommended').classList.toggle('active', tab === 'recommended');
+  }
+
+  function runNLSegment() {
+    const result = document.getElementById('nlSegmentResult');
+    result.style.display = 'block';
+    result.classList.add('fade-in');
+    showToast('已完成分群查询，匹配 347 个客户', 'success');
+  }
+
+  function showToast(msg, type) {
+    const container = document.getElementById('toast-container');
+    const toast = document.createElement('div');
+    toast.className = 'toast ' + (type || 'success');
+    toast.innerHTML = '<span>&#10003;</span>' + msg;
+    container.appendChild(toast);
+    setTimeout(() => {
+      toast.style.opacity = '0';
+      toast.style.transition = 'opacity 0.3s';
+      setTimeout(() => toast.remove(), 300);
+    }, 3000);
+  }
+
+  document.querySelectorAll('.tag').forEach(tag => {
+    tag.addEventListener('click', function() {
+      const filter = this.textContent.trim();
+      const tbody = document.querySelector('.data-table tbody');
+      if (tbody) {
+        Array.from(tbody.querySelectorAll('tr')).forEach(tr => {
+          const match = filter === '全部' || tr.textContent.includes(filter);
+          tr.style.display = match ? '' : 'none';
+        });
+      }
+    });
+  });
+
+  document.addEventListener('DOMContentLoaded', () => {
+    navigateTo('workbench');
+  });
+</script>
+
+</body>
+</html>
